@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}人脸识别 - 人脸考勤系统{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h2>人脸识别考勤</h2>
+    <p class="subtitle">流程：打开摄像头 → 抓拍 → 后台比对 → 显示结果 → 写入记录</p>
+</div>
+
+<div class="recognize-layout">
+    <!-- 摄像头区 -->
+    <div class="camera-panel">
+        <div class="video-wrap">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas" hidden></canvas>
+        </div>
+        <div class="camera-actions">
+            <button id="btn-open" class="btn btn-primary">打开摄像头</button>
+            <button id="btn-capture" class="btn btn-success" disabled>抓拍并比对</button>
+            <button id="btn-stop" class="btn btn-ghost" disabled>关闭摄像头</button>
+        </div>
+        <p class="hint">当前人脸库已注册 <strong>{{ registered_count }}</strong> 人。</p>
+    </div>
+
+    <!-- 结果区 -->
+    <div class="result-panel">
+        <h3>识别结果</h3>
+        <div id="result-box" class="result-box idle">
+            <span class="result-text">等待抓拍…</span>
+        </div>
+        <div id="result-detail" class="result-detail" hidden>
+            <div class="detail-row"><span>姓名</span><b id="r-name">-</b></div>
+            <div class="detail-row"><span>工号</span><b id="r-no">-</b></div>
+            <div class="detail-row"><span>部门</span><b id="r-dept">-</b></div>
+            <div class="detail-row"><span>置信度</span><b id="r-conf">-</b></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const btnOpen = document.getElementById('btn-open');
+const btnCapture = document.getElementById('btn-capture');
+const btnStop = document.getElementById('btn-stop');
+const resultBox = document.getElementById('result-box');
+const resultDetail = document.getElementById('result-detail');
+let stream = null;
+
+function setResult(state, text) {
+  resultBox.className = 'result-box ' + state;
+  resultBox.querySelector('.result-text').textContent = text;
+}
+
+btnOpen.addEventListener('click', async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    video.srcObject = stream;
+    btnOpen.disabled = true;
+    btnCapture.disabled = false;
+    btnStop.disabled = false;
+    setResult('idle', '摄像头已开启，请正对画面后抓拍。');
+  } catch (err) {
+    setResult('unknown', '无法打开摄像头：' + err.message);
+  }
+});
+
+btnStop.addEventListener('click', () => {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+  btnOpen.disabled = false;
+  btnCapture.disabled = true;
+  btnStop.disabled = true;
+  setResult('idle', '摄像头已关闭。');
+});
+
+btnCapture.addEventListener('click', async () => {
+  if (!stream) return;
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/png');
+
+  setResult('pending', '正在后台比对…');
+  resultDetail.hidden = true;
+
+  const form = new FormData();
+  form.append('image', dataUrl);
+
+  try {
+    const resp = await fetch("{% url 'compare' %}", { method: 'POST', body: form });
+    const data = await resp.json();
+
+    if (data.stage === 'no_face') {
+      setResult('unknown', data.message);
+    } else if (data.matched) {
+      setResult('success', data.message);
+      document.getElementById('r-name').textContent = data.person.name;
+      document.getElementById('r-no').textContent = data.person.staff_no;
+      document.getElementById('r-dept').textContent = data.person.department || '-';
+      document.getElementById('r-conf').textContent = (data.confidence * 100).toFixed(1) + '%';
+      resultDetail.hidden = false;
+    } else {
+      setResult('unknown', data.message + '（最高相似度 ' + (data.confidence * 100).toFixed(1) + '%）');
+    }
+  } catch (err) {
+    setResult('unknown', '比对请求失败：' + err.message);
+  }
+});
+</script>
+{% endblock %}

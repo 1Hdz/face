@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}登录 - 人脸考勤系统{% endblock %}
+{% block content %}
+<div class="auth-card">
+    <h2>系统登录</h2>
+    <p class="subtitle">登录后进入人脸识别考勤流程</p>
+    <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <label>用户名
+            <input type="text" name="username" required autofocus placeholder="请输入用户名">
+        </label>
+        <label>密码
+            <input type="password" name="password" required placeholder="请输入密码">
+        </label>
+        <button type="submit" class="btn btn-primary">登 录</button>
+    </form>
+    <p class="hint">默认管理员可在终端使用 <code>python manage.py createsuperuser</code> 创建。</p>
+</div>
+{% endblock %}

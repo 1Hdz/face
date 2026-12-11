@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}人员登记 - 人脸考勤系统{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h2>人员登记（人脸库维护）</h2>
+    <p class="subtitle">上传正面照片后，系统自动提取人脸特征并入库，供识别比对使用。</p>
+</div>
+
+<div class="register-layout">
+    <div class="auth-card">
+        <h3>新增 / 更新人员</h3>
+        <form method="post" action="{% url 'register' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <label>姓名
+                <input type="text" name="name" required placeholder="如：张三">
+            </label>
+            <label>工号
+                <input type="text" name="staff_no" required placeholder="如：2024001">
+            </label>
+            <label>部门
+                <input type="text" name="department" placeholder="如：客运部">
+            </label>
+            <label>登记照片（正面清晰）
+                <input type="file" name="photo" accept="image/*" required>
+            </label>
+            <button type="submit" class="btn btn-primary">保存并生成人脸模板</button>
+        </form>
+    </div>
+
+    <div class="registered-panel">
+        <h3>已注册人员（{{ persons|length }}）</h3>
+        <table class="data-table">
+            <thead>
+            <tr><th>姓名</th><th>工号</th><th>部门</th><th>登记照片</th></tr>
+            </thead>
+            <tbody>
+            {% for p in persons %}
+            <tr>
+                <td>{{ p.name }}</td>
+                <td>{{ p.staff_no }}</td>
+                <td>{{ p.department|default:"-" }}</td>
+                <td>{% if p.photo %}✅ 已上传{% else %}⚠️ 缺失{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="empty">人脸库为空，请先登记人员。</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

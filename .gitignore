@@ -1,0 +1,43 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+
+# ---------- Django ----------
+db.sqlite3
+db.sqlite3-journal
+/static/
+
+# 媒体文件：忽略实际上传内容，仅保留目录占位
+/media/*
+!/media/registered
+!/media/snapshots
+/media/registered/*
+!/media/registered/.gitkeep
+/media/snapshots/*
+!/media/snapshots/.gitkeep
+
+# ---------- 训练模型（可重新生成，不入库） ----------
+trained_lbph.yml
+
+# ---------- 虚拟环境 ----------
+.venv/
+venv/
+env/
+ENV/
+
+# ---------- 环境变量 / 密钥 ----------
+.env
+.env.*
+
+# ---------- IDE ----------
+.idea/
+.vscode/
+*.swp
+
+# ---------- 日志 / 系统 ----------
+*.log
+.DS_Store
+Thumbs.db
